@@ -1,0 +1,8 @@
+/node_modules
+/package-lock.json
+/README.md
+/README.txt
+/README.txt
+.env
+.DS_Store
+output.log

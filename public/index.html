@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCDD Bilet Kontrol Paneli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/tr.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/tr.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .train-card {
+            transition: all 0.3s ease;
+        }
+        
+        .train-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .seat-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .flatpickr-input {
+            background: rgba(15, 23, 42, 0.8) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            color: white !important;
+            width: 100%;
+            height: 42px;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+        }
+        
+        .flatpickr-calendar {
+            background: #1e293b !important;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.5rem;
+        }
+        
+        .flatpickr-months {
+            background: #0f172a !important;
+        }
+        
+        .flatpickr-month {
+            color: white !important;
+        }
+        
+        .flatpickr-weekday {
+            color: #94a3b8 !important;
+        }
+        
+        .flatpickr-day {
+            color: white !important;
+            border-radius: 0.375rem !important;
+        }
+        
+        .flatpickr-day:hover {
+            background: rgba(59, 130, 246, 0.5) !important;
+        }
+        
+        .flatpickr-day.selected {
+            background: #3b82f6 !important;
+        }
+        
+        .flatpickr-day.today {
+            border: 1px solid #3b82f6 !important;
+        }
+        
+        .flatpickr-day.prevMonthDay,
+        .flatpickr-day.nextMonthDay {
+            color: #64748b !important;
+        }
+        
+        .flatpickr-time {
+            border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        .flatpickr-time input {
+            color: white !important;
+            background: transparent !important;
+        }
+        
+        .flatpickr-am-pm {
+            color: white !important;
+        }
+        
+        /* Custom select styling */
+        .custom-select {
+            background-color: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.625rem 2rem 0.625rem 0.75rem;
+            border-radius: 0.5rem;
+            min-width: 200px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+        }
+        
+        .custom-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        
+        .custom-select option {
+            background: #1e293b;
+            color: white;
+            padding: 0.5rem;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold mb-2">TCDD Bilet Kontrol Paneli</h1>
+            <p class="text-blue-300">Tren bileti bul - Koltuk ara - Anında bildir</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Search Form -->
+            <div class="lg:col-span-1">
+                <div class="glass rounded-2xl p-6 sticky top-4">
+                    <h2 class="text-xl font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        Arama Kriterleri
+                    </h2>
+                    
+                    <form id="searchForm" class="space-y-4">
+                        <!-- Station Selection -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm text-blue-200 mb-1">Kalkış</label>
+                                <select id="departureStation" class="custom-select w-full"></select>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-blue-200 mb-1">Varış</label>
+                                <select id="arrivalStation" class="custom-select w-full"></select>
+                            </div>
+                        </div>
+
+                        <!-- Date Picker -->
+                        <div>
+                            <label class="block text-sm text-blue-200 mb-1">Tarih</label>
+                            <input type="text" id="departureDate" class="flatpickr-input w-full" placeholder="Tarih seçin">
+                        </div>
+
+                        <!-- Time Range -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm text-blue-200 mb-1">Başlangıç Saati</label>
+                                <input type="text" id="startTime" class="flatpickr-input w-full" placeholder="Başlangıç">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-blue-200 mb-1">Bitiş Saati</label>
+                                <input type="text" id="endTime" class="flatpickr-input w-full" placeholder="Bitiş">
+                            </div>
+                        </div>
+
+                        <!-- Notification -->
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-blue-200 mb-1">Bildirim Numarası</label>
+                                <input type="tel" id="notificationNumber" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="+90xxx">
+                            </div>
+                            
+                            <!-- SMS Checkbox -->
+                            <div class="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-600">
+                                <input type="checkbox" id="enableSms" class="w-5 h-5 rounded text-blue-500 focus:ring-blue-500 bg-slate-700 border-slate-500">
+                                <label for="enableSms" class="text-sm text-blue-200">SMS bildirimi gönder</label>
+                            </div>
+                        </div>
+
+                        <!-- Auto Refresh -->
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" id="autoRefresh" class="w-4 h-4 rounded">
+                            <label for="autoRefresh" class="text-sm">Otomatik yenileme</label>
+                            <input type="number" id="refreshInterval" class="w-20 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-sm" value="30" min="10">
+                            <span class="text-sm text-blue-200">saniye</span>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" id="searchBtn" class="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-3 rounded-lg transition-all flex items-center justify-center gap-2">
+                            <span>Trenleri Bul</span>
+                        </button>
+                    </form>
+
+                    <!-- Status -->
+                    <div id="searchStatus" class="mt-4 hidden">
+                        <div class="flex items-center gap-2 text-sm">
+                            <div id="statusIcon" class="loading-spinner"></div>
+                            <span id="statusText">Aranıyor...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="lg:col-span-2">
+                <div class="glass rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                            Sonuçlar
+                        </h2>
+                        <span id="resultCount" class="text-sm text-blue-300">Henüz arama yapılmadı</span>
+                    </div>
+                    
+                    <!-- Results Container -->
+                    <div id="resultsContainer" class="space-y-4">
+                        <div class="text-center text-blue-300 py-12">
+                            <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p>Arama kriterlerini girin ve trenleri bulun</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL
+        const API_BASE = '';
+        let stations = {};
+        let autoRefreshTimer = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadStations();
+            initializeDatePickers();
+            loadFromLocalStorage();
+        });
+
+        // Load stations from API
+        async function loadStations() {
+            try {
+                const response = await fetch(`${API_BASE}/api/stations`);
+                stations = await response.json();
+                
+                const departureSelect = document.getElementById('departureStation');
+                const arrivalSelect = document.getElementById('arrivalStation');
+                
+                // Filter only Istanbul, Ankara, and Eskişehir stations
+                const filteredRegions = ['İSTANBUL', 'ANKARA', 'ESKİŞEHİR'];
+                const stationNames = Object.keys(stations)
+                    .filter(name => filteredRegions.some(region => name.includes(region)))
+                    .sort();
+                
+                departureSelect.innerHTML = stationNames.map(name => 
+                    `<option value="${name}">${name}</option>`
+                ).join('');
+                
+                arrivalSelect.innerHTML = stationNames.map(name => 
+                    `<option value="${name}">${name}</option>`
+                ).join('');
+                
+                // Set default
+                departureSelect.value = 'ESKİŞEHİR';
+                arrivalSelect.value = 'ANKARA GAR';
+                
+            } catch (error) {
+                console.error('Error loading stations:', error);
+            }
+        }
+
+        // Initialize date/time pickers
+        function initializeDatePickers() {
+            // Set default date to 3 days from now
+            const defaultDate = new Date();
+            defaultDate.setDate(defaultDate.getDate() + 3);
+            
+            // Date picker
+            const datePicker = flatpickr("#departureDate", {
+                locale: "tr",
+                dateFormat: "d-m-Y",
+                minDate: "today",
+                defaultDate: defaultDate,
+                static: true
+            });
+
+            // Time pickers
+            flatpickr("#startTime", {
+                locale: "tr",
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: "H:i",
+                time_24hr: true,
+                defaultHour: 10,
+                defaultMinute: 0,
+                static: true
+            });
+
+            flatpickr("#endTime", {
+                locale: "tr",
+                enableTime: true,
+                noCalendar: true,
+                dateFormat: "H:i",
+                time_24hr: true,
+                defaultHour: 14,
+                defaultMinute: 0,
+                static: true
+            });
+        }
+
+        // Update time pickers when date changes
+        function updateTimePickers(dateStr) {
+            // Reserved for future use
+        }
+
+        // Format date for API
+        function formatDateForAPI(dateStr) {
+            // Parse DD-MM-YYYY format correctly
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) {
+                return dateStr; // Return as-is if format is wrong
+            }
+            const day = parts[0];
+            const month = parts[1];
+            const year = parts[2];
+            return `${day}-${month}-${year} 00:00:00`;
+        }
+
+        // Format time for API
+        function formatTimeForAPI(timeStr, dateStr) {
+            const date = dateStr || new Date().toLocaleDateString('tr-TR').split('.').reverse().join('-');
+            const [hours, minutes] = timeStr.split(':');
+            return `${date} ${hours}:${minutes}:00`;
+        }
+
+        // Search trains
+        async function searchTrains(e) {
+            e.preventDefault();
+            
+            const departureStation = document.getElementById('departureStation').value;
+            const arrivalStation = document.getElementById('arrivalStation').value;
+            const departureDate = document.getElementById('departureDate').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const notificationNumber = document.getElementById('notificationNumber').value;
+            const enableSms = document.getElementById('enableSms').checked;
+            const autoRefresh = document.getElementById('autoRefresh').checked;
+            const refreshInterval = parseInt(document.getElementById('refreshInterval').value) || 30;
+
+            // Validation
+            if (departureStation === arrivalStation) {
+                alert('Kalkış ve varış istasyonu aynı olamaz!');
+                return;
+            }
+
+            if (!departureDate || !startTime || !endTime) {
+                alert('Lütfen tüm alanları doldurun!');
+                return;
+            }
+
+            // Show loading
+            showLoading(true);
+
+            // Save to localStorage
+            saveToLocalStorage();
+
+            try {
+                // Format dates for API
+                const desiredDepartureDate = formatDateForAPI(departureDate);
+                const desiredDepartureStartTime = `${departureDate} ${startTime}:00`;
+                const desiredDepartureEndTime = `${departureDate} ${endTime}:00`;
+
+                // Only send notification number if SMS is enabled
+                const notifyNumber = enableSms ? notificationNumber : null;
+
+                const response = await fetch(`${API_BASE}/api/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        departureStationName: departureStation,
+                        arrivalStationName: arrivalStation,
+                        desiredDepartureDate,
+                        desiredDepartureStartTime,
+                        desiredDepartureEndTime,
+                        notificatedNumber: notifyNumber
+                    })
+                });
+
+                const result = await response.json();
+                
+                displayResults(result, departureStation, arrivalStation);
+                
+                // Handle auto refresh
+                if (autoRefresh && result.trains && result.trains.length === 0) {
+                    startAutoRefresh(refreshInterval);
+                } else {
+                    stopAutoRefresh();
+                }
+                
+            } catch (error) {
+                console.error('Search error:', error);
+                displayError(error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display results
+        function displayResults(result, from, to) {
+            const container = document.getElementById('resultsContainer');
+            const countEl = document.getElementById('resultCount');
+            
+            if (!result.success) {
+                container.innerHTML = `
+                    <div class="bg-red-500/20 border border-red-500 rounded-lg p-4 text-center">
+                        <p class="text-red-300">${result.error || 'Bir hata oluştu'}</p>
+                    </div>
+                `;
+                countEl.textContent = 'Hata';
+                return;
+            }
+
+            const trains = result.trains || [];
+            
+            if (trains.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-yellow-500/20 border border-yellow-500 rounded-lg p-6 text-center">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <p class="text-yellow-300 font-medium">Belirtilen saat aralığında müsait koltuk bulunamadı</p>
+                        <p class="text-yellow-400/70 text-sm mt-1">${result.message || ''}</p>
+                    </div>
+                `;
+                countEl.textContent = '0 tren';
+                return;
+            }
+
+            countEl.textContent = `${trains.length} tren bulundu`;
+
+            container.innerHTML = trains.map(train => {
+                const totalSeats = Object.values(train.availableSeats).reduce((a, b) => a + b, 0);
+                const seatBadges = Object.entries(train.availableSeats)
+                    .map(([className, count]) => `
+                        <span class="seat-badge inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${count > 0 ? 'bg-green-500' : 'bg-gray-500'}">
+                            ${className}: ${count}
+                        </span>
+                    `).join('');
+
+                return `
+                    <div class="train-card glass rounded-xl p-4 border-l-4 ${totalSeats > 0 ? 'border-green-500' : 'border-gray-500'}">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="text-3xl font-bold text-blue-300">${train.departureTime}</div>
+                                <div>
+                                    <div class="flex items-center gap-2 text-sm">
+                                        <span class="text-blue-200">${from}</span>
+                                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+                                        </svg>
+                                        <span class="text-blue-200">${to}</span>
+                                    </div>
+                                    <div class="text-xs text-blue-300/60 mt-1">${train.departureTimeFull}</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold ${totalSeats > 0 ? 'text-green-400' : 'text-gray-400'}">
+                                    ${totalSeats}
+                                </div>
+                                <div class="text-xs text-blue-300/60">Toplam koltuk</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-white/10">
+                            ${seatBadges}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Display error
+        function displayError(message) {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="bg-red-500/20 border border-red-500 rounded-lg p-4">
+                    <p class="text-red-300">${message}</p>
+                </div>
+            `;
+            document.getElementById('resultCount').textContent = 'Hata';
+        }
+
+        // Show/hide loading
+        function showLoading(show) {
+            const status = document.getElementById('searchStatus');
+            const btn = document.getElementById('searchBtn');
+            
+            if (show) {
+                status.classList.remove('hidden');
+                btn.disabled = true;
+                btn.innerHTML = '<div class="loading-spinner"></div> Aranıyor...';
+            } else {
+                status.classList.add('hidden');
+                btn.disabled = false;
+                btn.innerHTML = '<span>Trenleri Bul</span>';
+            }
+        }
+
+        // Auto refresh
+        function startAutoRefresh(seconds) {
+            stopAutoRefresh();
+            autoRefreshTimer = setTimeout(() => {
+                document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+            }, seconds * 1000);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshTimer) {
+                clearTimeout(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+        }
+
+        // Local storage
+        function saveToLocalStorage() {
+            const data = {
+                departureStation: document.getElementById('departureStation').value,
+                arrivalStation: document.getElementById('arrivalStation').value,
+                departureDate: document.getElementById('departureDate').value,
+                startTime: document.getElementById('startTime').value,
+                endTime: document.getElementById('endTime').value,
+                notificationNumber: document.getElementById('notificationNumber').value,
+                enableSms: document.getElementById('enableSms').checked,
+                autoRefresh: document.getElementById('autoRefresh').checked,
+                refreshInterval: document.getElementById('refreshInterval').value
+            };
+            localStorage.setItem('tcddSearchParams', JSON.stringify(data));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('tcddSearchParams');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('departureStation').value = data.departureStation || 'ESKİŞEHİR';
+                document.getElementById('arrivalStation').value = data.arrivalStation || 'ANKARA GAR';
+                document.getElementById('notificationNumber').value = data.notificationNumber || '';
+                document.getElementById('enableSms').checked = data.enableSms || false;
+                document.getElementById('autoRefresh').checked = data.autoRefresh || false;
+                document.getElementById('refreshInterval').value = data.refreshInterval || 30;
+                
+                if (data.departureDate) {
+                    document.getElementById('departureDate').value = data.departureDate;
+                }
+                if (data.startTime) {
+                    document.getElementById('startTime').value = data.startTime;
+                }
+                if (data.endTime) {
+                    document.getElementById('endTime').value = data.endTime;
+                }
+            }
+        }
+
+        // Event listeners
+        document.getElementById('searchForm').addEventListener('submit', searchTrains);
+        
+        // Swap stations
+        document.getElementById('departureStation').addEventListener('change', () => {
+            document.getElementById('autoRefresh').checked && searchTrains({ preventDefault: () => {} });
+        });
+        
+        document.getElementById('arrivalStation').addEventListener('change', () => {
+            document.getElementById('autoRefresh').checked && searchTrains({ preventDefault: () => {} });
+        });
+    </script>
+</body>
+</html>
